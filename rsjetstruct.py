@@ -266,7 +266,7 @@ class RSjetStruct:
     def _spectrumweighted(self):
         """Spectrum weighting for slow cooling"""
         pl = 2
-        firstweight = lambda x, x0, power : 1. / (1. + np.clip(x/x0, a_min=None, a_max=1e10)**power)
+        firstweight = lambda x, x0, power : 1. / (1. + np.clip(x/x0, None, 1e10)**power)
         
         if self._ISM: # ISM
             def order1(): # spectrum 1
