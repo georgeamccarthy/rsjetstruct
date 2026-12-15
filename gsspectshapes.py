@@ -5,6 +5,7 @@ Created on Thu May 29 12:47:35 2025
 @author: rohdo
 """
 
+import xp
 from xp import np
 
 overflowMaxRatio = 1e2
@@ -37,7 +38,7 @@ class Spectrum:
     
     def spectrum(self): # FIXME something bad will probably happen if any of the frequencies are equal
         """"""
-        if ((self._nuac <= self._nusa <= self._num <= self._nuc) and self._specnum == None) or self._specnum == 1: # spectrum 1
+        if (self._specnum == None and (self._nuac <= self._nusa <= self._num <= self._nuc)) or self._specnum == 1: # spectrum 1
             if self._Fnu1 is None:
                 # Fnu1 = self._Fnumax/self._spectrum1(self._num, 1); # TODO
                 Fnu1 = self._Fnumax * (self._nusa/self._num)**self._getSlope(2)[0]
@@ -46,7 +47,7 @@ class Spectrum:
             
             spec = self._spectrum1(self._nu, Fnu1)
             
-        elif ((self._nuac <= self._num <= self._nusa <= self._nuc) and self._specnum == None) or self._specnum == 2: # spectrum 2
+        elif (self._specnum == None and (self._nuac <= self._num <= self._nusa <= self._nuc)) or self._specnum == 2: # spectrum 2
             if self._Fnu4 is None:
                 #Fnu4 = self._Fnumax/self._spectrum2(self._nusa, 1)
                 Fnu4 = self._Fnumax * (self._num/self._nusa)**self._getSlope(5)[0]
@@ -55,7 +56,7 @@ class Spectrum:
             
             spec = self._spectrum2(self._nu, Fnu4)
             
-        elif ((self._nuac <= self._nusa and self._num <= self._nusa and self._nuc <= self._nusa) and self._specnum == None) or self._specnum == 3: # spectrum 3
+        elif (self._specnum == None and (self._nuac <= self._nusa and self._num <= self._nusa and self._nuc <= self._nusa)) or self._specnum == 3: # spectrum 3
             if self._Fnu4 is None:
                 #Fnu4 = self._Fnumax/self._spectrum3(self._nusa, 1)
                 Fnu4 = self._Fnumax * (self._num/self._nusa)**self._getSlope(5)[0]
@@ -64,7 +65,7 @@ class Spectrum:
             
             spec = self._spectrum3(self._nu, Fnu4)
             
-        elif ((self._nuac <= self._nusa and self._nuc <= self._nusa and self._nusa <= self._num) and self._specnum == None) or self._specnum == 4: # spectrum 4
+        elif (self._specnum == None and (self._nuac <= self._nusa and self._nuc <= self._nusa and self._nusa <= self._num)) or self._specnum == 4: # spectrum 4
             if self._Fnu7 is None:
                 #Fnu7 = self._Fnumax/self._spectrum4(self._nusa, 1)
                 Fnu7 = self._Fnumax * (self._nuac/self._nusa)**self._getSlope(8)[0]
@@ -73,7 +74,7 @@ class Spectrum:
             
             spec = self._spectrum4(self._nu, Fnu7)
             
-        elif ((self._nuac <= self._nusa <= self._nuc <= self._num) and self._specnum == None) or self._specnum == 5: # spectrum 5
+        elif (self._specnum == None and (self._nuac <= self._nusa <= self._nuc <= self._num)) or self._specnum == 5: # spectrum 5
             if self._Fnu7 is None:
                 #Fnu7 = self._Fnumax/self._spectrum5(self._nuc, 1)
                 Fnu7 = self._Fnumax * (self._nusa/self._nuc)**self._getSlope(11)[0] * (self._nuac/self._nusa)**self._getSlope(10)[0]
@@ -111,7 +112,7 @@ class Spectrum:
         
         mask = nu/self._nub(3) < overflowMaxRatio # mask for overflow
         
-        if isinstance(nu, np.ndarray):
+        if isinstance(nu, np.ndarray) and not xp.JAX:  # JAX: one element at a time, below
             tildeFnu3 = Spectrum._tildeFnub(nu[mask], self._nub(3), *self._getSlope(3))
             tildeFnu3atnu3 = Spectrum._tildeFnub(self._nub(3), self._nub(3), *self._getSlope(3))
             
@@ -130,16 +131,13 @@ class Spectrum:
             
             s = self._getSlope(12)[2]
             
-            if mask:
-                return (tildeFnu3**(-s) + tildeFnu3atnu3**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(3))) - 1))**(-1/s)
-            else:
-                return 0
+            return xp.cond(mask, lambda: (tildeFnu3**(-s) + tildeFnu3atnu3**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(3))) - 1))**(-1/s), lambda: 0)
         
     def _FnuCUT3(self, nu, Fnu4): # TODO make sure order of nu can't matter
         """Cutoff for spectra 3"""
         mask = nu/self._nub(3) < overflowMaxRatio # mask for overflow
         
-        if isinstance(nu, np.ndarray):
+        if isinstance(nu, np.ndarray) and not xp.JAX:  # JAX: one element at a time, below
             precut = Spectrum._Fnu4(nu[mask], self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu[mask], self._nub(6), *self._getSlope(6))
             precutatnu3or11 = Spectrum._Fnu4(self._nuc, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu, self._nub(6), *self._getSlope(6))
             
@@ -158,16 +156,13 @@ class Spectrum:
             
             s = self._getSlope(13)[2]
             
-            if mask:
-                return (precut**(-s) + precutatnu3or11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nuc)) - 1))**(-1/s)
-            else:
-                return 0
+            return xp.cond(mask, lambda: (precut**(-s) + precutatnu3or11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nuc)) - 1))**(-1/s), lambda: 0)
     
     def _FnuCUT4(self, nu, Fnu7):
         """Cutoff for spectra 4"""
         mask = nu/self._nub(3) < overflowMaxRatio # mask for overflow
         
-        if isinstance(nu, np.ndarray):
+        if isinstance(nu, np.ndarray) and not xp.JAX:  # JAX: one element at a time, below
             precut = Spectrum._Fnub(nu[mask], self._nub(7), Fnu7, *self._getSlope(7)) *\
                      Spectrum._tildeFnub(nu[mask], self._nub(8), *self._getSlope(8)) *\
                      Spectrum._tildeFnub(nu[mask], self._nub(9), *self._getSlope(9))
@@ -194,16 +189,13 @@ class Spectrum:
                 
             s = self._getSlope(14)[2]           
             
-            if mask:
-                return (precut**(-s) + precutatnu11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(11))) - 1))**(-1/s)
-            else:
-                return 0
+            return xp.cond(mask, lambda: (precut**(-s) + precutatnu11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(11))) - 1))**(-1/s), lambda: 0)
     
     def _tildeFnuCUT5(self, nu):
         """Cutoff for spectra 5"""
         mask = nu/self._nub(3) < overflowMaxRatio # mask for overflow
         
-        if isinstance(nu, np.ndarray):
+        if isinstance(nu, np.ndarray) and not xp.JAX:  # JAX: one element at a time, below
             tildeFnu11 = Spectrum._tildeFnub(nu[mask], self._nub(11), *self._getSlope(11))
             tildeFnu11atnu11 = Spectrum._tildeFnub(self._nub(11), self._nub(11), *self._getSlope(11))
                 
@@ -222,9 +214,7 @@ class Spectrum:
                 
             s = self._getSlope(15)[2]
                 
-            if mask:
-                return (tildeFnu11**(-s) + tildeFnu11atnu11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(11))) - 1))**(-1/s)
-            else: return 0
+            return xp.cond(mask, lambda: (tildeFnu11**(-s) + tildeFnu11atnu11**(-s) * np.exp(-s) * (np.exp(s * (nu/self._nub(11))) - 1))**(-1/s), lambda: 0)
         
     def _spectrum1(self, nu, Fnu1):
         """GS02 (5).

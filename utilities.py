@@ -5,6 +5,7 @@ Created on Mon Jun  8 07:53:02 2026
 @author: rohdo
 """
 
+import xp
 from xp import np
 
 
@@ -15,6 +16,9 @@ def where(trutharray, funca, funcb, args = [], argsa = None, argsb = None): # TO
         
     if argsb is None:
         argsb = args
+    
+    if xp.JAX:  # both branches everywhere, then select (numpy below evaluates each only where needed)
+        return np.where(trutharray, funca(*argsa), funcb(*argsb))
     
     if isinstance(trutharray, np.ndarray):
         result = np.empty(trutharray.shape, dtype = float)
