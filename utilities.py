@@ -5,7 +5,7 @@ Created on Mon Jun  8 07:53:02 2026
 @author: rohdo
 """
 
-import numpy as np
+from xp import np
 
 
 def where(trutharray, funca, funcb, args = [], argsa = None, argsb = None): # TODO implement for nuars crossings

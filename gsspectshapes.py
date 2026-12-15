@@ -5,7 +5,7 @@ Created on Thu May 29 12:47:35 2025
 @author: rohdo
 """
 
-import numpy as np
+from xp import np
 
 overflowMaxRatio = 1e2
 

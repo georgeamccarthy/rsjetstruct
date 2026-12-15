@@ -4,7 +4,7 @@ Created on Wed May 28 10:19:34 2025
 
 @author: rohdo
 """
-import numpy as np
+from xp import np
 from .gsspectshapes import Spectrum
 #from obsfluxmax import *
 import warnings
