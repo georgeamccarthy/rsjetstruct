@@ -1087,8 +1087,9 @@ class RSjetStruct:
         to equality for the first break frequency."""
         precross = not(postcross)
         
-        if xp.JAX:  # the rules below as selects (the two consistency checks are numpy-only); a numpy floating-point error shows up as a non-finite t
+        if xp.JAX:  # the rules below as selects; a numpy floating-point error shows up as a non-finite t
             t = (nub2_tcross/nub1_tcross)**(1/(alpha1b - alpha2)) * tAtoB**((alpha1b - alpha1a)/(alpha1b - alpha2)) * tcross**((alpha1a - alpha2)/(alpha1b - alpha2))
+            xp.fail((tAtoB < tcross) if postcross else ((tAtoB > tcross) & (tAtoB < largeTime)))  # the two raises below
             t = np.where(np.isfinite(t), t, largeTime)
             later = (t > tAtoB) if postcross else (t < tAtoB)
             never = (abs(alpha1b - alpha2) < 0.01) | np.isnan(tAtoB) | (tAtoB == largeTime)
