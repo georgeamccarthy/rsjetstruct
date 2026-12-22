@@ -383,7 +383,7 @@ class RSjetStruct:
                 w31 = firstweight(self._tobs,tx1,10) # 1./(1.+(self._tobs/tx1)**10)                    
                 w21 = (1./(1.+(self._tobs/tx1)**(-1.*10))) * (1./(1.+(self._tobs/tx2)**10))
                 w11 = 1./(1.+(self._tobs/tx2)**(-1.*10))
-                w12a = 1./(1.+(self._tobs/tx3)**1.*pl)                    
+                w12a = 1./(1.+(self._tobs/tx3)**(1.*pl))                    
                 w22a = 1./(1.+(self._tobs/tx3)**(-1.*pl))
                 w22b = 1/(1+(self._tobs/tx4)**pl) # TODO check validity/if need to use firstweight function for all weights I've added
                 w32b = 1/(1+(self._tobs/tx4)**(-pl))
