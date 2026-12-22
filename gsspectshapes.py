@@ -139,7 +139,7 @@ class Spectrum:
         
         if isinstance(nu, np.ndarray) and not xp.JAX:  # JAX: one element at a time, below
             precut = Spectrum._Fnu4(nu[mask], self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu[mask], self._nub(6), *self._getSlope(6))
-            precutatnu3or11 = Spectrum._Fnu4(self._nuc, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu, self._nub(6), *self._getSlope(6))
+            precutatnu3or11 = Spectrum._Fnu4(self._nuc, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(self._nuc, self._nub(6), *self._getSlope(6))
             
             s = self._getSlope(13)[2]
         
@@ -152,7 +152,7 @@ class Spectrum:
         
         else: 
             precut = Spectrum._Fnu4(nu, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu, self._nub(6), *self._getSlope(6))
-            precutatnu3or11 = Spectrum._Fnu4(self._nuc, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(nu, self._nub(6), *self._getSlope(6))
+            precutatnu3or11 = Spectrum._Fnu4(self._nuc, self._nub(4), Fnu4, *self._getSlope(4)) * Spectrum._tildeFnub(self._nuc, self._nub(6), *self._getSlope(6))
             
             s = self._getSlope(13)[2]
             
