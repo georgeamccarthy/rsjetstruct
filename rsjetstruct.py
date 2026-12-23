@@ -366,18 +366,16 @@ class RSjetStruct:
                     lambda: xp.cond((self._numrs_tcross < self._nucutrs_tcross) & (self._nucutrs_tcross < self._nuars_tcross), order3, fast_cooling)))
         
         else: # wind
-            if (self._nuars_tcross < self._numrs_tcross < self._nucutrs_tcross):
+            def order1(): # spectrum 1
                 # Calculate tx2
                 tx2 = self._tnuarseqnumrsPreCrossWindCaseIIIa # (self._nuars_tcross/self._numrs_tcross)**(1/(lm1-laD1))*tdec
                 # Calculate tx1
                 tx1 = self._tnuarseqnucutrsPreCrossWindCaseIIIa # (nua2/nuc2)**(1/(lc1-laE1))*tx2
                 # Calculate tx3:
-                if self._kGamma <= 1:
-                    tx3 = self._tnuarseqnumrsPostCrossWindCaseIa # (self._numrs_tcross/self._nuars_tcross)**(1/(laD2-lm2))*tdec
-                    tx4 = self._tnuarseqnucutrsPostCrossWindCaseIa # (nuc3/nua3)**(1/(laE2-lc2))*tx3
-                else:
-                    tx3 = self._tnuarseqnumrsPostCrossWindCaseIIa
-                    tx4 = self._tnuarseqnucutrsPostCrossWindCaseIIa # (nuc3/nua3)**(1/(laE2-lc2))*tx3
+                # (self._numrs_tcross/self._nuars_tcross)**(1/(laD2-lm2))*tdec, (nuc3/nua3)**(1/(laE2-lc2))*tx3
+                tx3, tx4 = xp.cond(self._kGamma <= 1,
+                    lambda: (self._tnuarseqnumrsPostCrossWindCaseIa, self._tnuarseqnucutrsPostCrossWindCaseIa),
+                    lambda: (self._tnuarseqnumrsPostCrossWindCaseIIa, self._tnuarseqnucutrsPostCrossWindCaseIIa))
                 # Calculate tx4
                 
                 w31 = firstweight(self._tobs,tx1,10) # 1./(1.+(self._tobs/tx1)**10)                    
@@ -395,23 +393,20 @@ class RSjetStruct:
                 y22 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 2, decelerated = True) # calc_spect(2, fsparams, f, nua, num, nuc, fnumax, decelerated=True)
                 y32 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 3, decelerated = True)
                 
-                if tx3 is np.nan or tx3 >= largeTime: # if no second crossing then always in spectrum 1 post deceleration
-                    spect = (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + y12*(self._tobs >= self._tcross)
-                elif tx4 is np.nan or tx4 >= largeTime:    
-                    spect = (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + (w12a*y12 + w22a*y22)/(w12a+w22a)*(self._tobs >= self._tcross)            
-                else:
-                    spect = (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + (w12a*y12 + (w22a*w22b)*y22 + w32b*y32)/(w12a+w22a*w22b+w32b)*(self._tobs >= self._tcross)
-                
-            elif (self._numrs_tcross < self._nuars_tcross < self._nucutrs_tcross):
+                return xp.cond(tx3 is np.nan or tx3 >= largeTime, # if no second crossing then always in spectrum 1 post deceleration
+                    lambda: (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + y12*(self._tobs >= self._tcross),
+                    lambda: xp.cond(tx4 is np.nan or tx4 >= largeTime,
+                    lambda: (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + (w12a*y12 + w22a*y22)/(w12a+w22a)*(self._tobs >= self._tcross),
+                    lambda: (w31*y31 + w21*y21 + w11*y11)/(w31+w21+w11)*(self._tobs < self._tcross) + (w12a*y12 + (w22a*w22b)*y22 + w32b*y32)/(w12a+w22a*w22b+w32b)*(self._tobs >= self._tcross)))
+
+            def order2(): # spectrum 2
                 # Calculate tx1
                 tx1 = self._tnuarseqnucutrsPreCrossWindCaseIIIb # (self._nuars_tcross/self._nucutrs_tcross)**(1/(lc1-laE1))*self._tcross
                 # Calculate tx2
-                if self._kGamma <=1:
-                    tx2up = self._tnuarseqnucutrsPostCrossWindCaseIb # (self._nucutrs_tcross/self._nuars_tcross)**(1/(laE2-lc2))*self._tcross
-                    tx2down = self._tnuarseqnumrsPostCrossWindCaseIb
-                else:
-                    tx2up = self._tnuarseqnucutrsPostCrossWindCaseIIb
-                    tx2down = self._tnuarseqnumrsPostCrossWindCaseIIb
+                # (self._nucutrs_tcross/self._nuars_tcross)**(1/(laE2-lc2))*self._tcross
+                tx2up, tx2down = xp.cond(self._kGamma <= 1,
+                    lambda: (self._tnuarseqnucutrsPostCrossWindCaseIb, self._tnuarseqnumrsPostCrossWindCaseIb),
+                    lambda: (self._tnuarseqnucutrsPostCrossWindCaseIIb, self._tnuarseqnumrsPostCrossWindCaseIIb))
                 
                 w31 = 1./(1.+(self._tobs/tx1)**pl)                    
                 w21 = 1./(1.+(self._tobs/tx1)**(-1.*pl))
@@ -423,25 +418,23 @@ class RSjetStruct:
                 y31 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 3, decelerated = False) # calc_spect(3, fsparams, f, nua, num, nuc, fnumax, decelerated=False)
                 y21 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 2, decelerated = False) # calc_spect(2, fsparams, f, nua, num, nuc, fnumax, decelerated=False)                    
                 y22 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 2, decelerated = True) # calc_spect(2, fsparams, f, nua, num, nuc, fnumax, decelerated=True)
+                y12 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 1, decelerated = True) # was missing: NameError if nua falls below num
                 y32 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 3, decelerated = True)
                 
                 # spect = (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + y22*(self._tobs >= self._tcross)
-                if not(tx2down is np.nan or tx2down >= largeTime) and (tx2up is np.nan or tx2up >= largeTime): # nua falls below num post deceleration
-                    spect = (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + (w22a*y22+w12a*y12)/(w22a+w12a)*(self._tobs >= self._tcross)
-                elif (tx2down is np.nan or tx2down >= largeTime) and not(tx2up is np.nan or tx2up >= largeTime): # nua grows above nucut post deceleration
-                    spect = (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + (w22b*y22+w32b*y32)/(w22b+w32b)*(self._tobs >= self._tcross)
-                else: # nua stays between num and nucut post deceleration
-                    spect = (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + y22*(self._tobs >= self._tcross)
-                                
-                
-            elif (self._numrs_tcross < self._nucutrs_tcross < self._nuars_tcross):
+                return xp.cond(np.logical_not(tx2down is np.nan or tx2down >= largeTime) & (tx2up is np.nan or tx2up >= largeTime), # nua falls below num post deceleration
+                    lambda: (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + (w22a*y22+w12a*y12)/(w22a+w12a)*(self._tobs >= self._tcross),
+                    lambda: xp.cond((tx2down is np.nan or tx2down >= largeTime) & np.logical_not(tx2up is np.nan or tx2up >= largeTime), # nua grows above nucut post deceleration
+                    lambda: (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + (w22b*y22+w32b*y32)/(w22b+w32b)*(self._tobs >= self._tcross),
+                    # nua stays between num and nucut post deceleration
+                    lambda: (w31*y31 + w21*y21)/(w31+w21)*(self._tobs < self._tcross) + y22*(self._tobs >= self._tcross)))
+
+            def order3(): # spectrum 3
                 # No crossings pre deceleration
-                if self._kGamma <= 1:
-                    tx3 = self._tnuarseqnumrsPostCrossWindCaseIc # (self._numrs_tcross/self._nuars_tcross)**(1/(laD2-lm2))*tdec
-                    tx4 = self._tnuarseqnucutrsPostCrossWindCaseIc # (nuc3/nua3)**(1/(laE2-lc2))*tx3
-                else:
-                    tx3 = self._tnuarseqnumrsPostCrossWindCaseIIc
-                    tx4 = self._tnuarseqnucutrsPostCrossWindCaseIIc # (nuc3/nua3)**(1/(laE2-lc2))*tx3
+                # (self._numrs_tcross/self._nuars_tcross)**(1/(laD2-lm2))*tdec, (nuc3/nua3)**(1/(laE2-lc2))*tx3
+                tx3, tx4 = xp.cond(self._kGamma <= 1,
+                    lambda: (self._tnuarseqnumrsPostCrossWindCaseIc, self._tnuarseqnucutrsPostCrossWindCaseIc),
+                    lambda: (self._tnuarseqnumrsPostCrossWindCaseIIc, self._tnuarseqnucutrsPostCrossWindCaseIIc))
                
 
                 w32a = 1/(1 + (self._tobs/tx3)**pl) # a, and b are here because 2 potential crossings   
@@ -455,17 +448,23 @@ class RSjetStruct:
                 y12 = RSjetStruct._spectrum(self._tobs, self._nu, self._tcross, self._Fnumaxrs, self._numrs, self._nucutrs, self._nuars, self._p, self._k, specnum = 1, decelerated = True) 
                 
                 #spect = y31*(self._tobs < self._tcross) + y32*(self._tobs >= self._tcross)
-                if tx3 is np.nan or tx3 >= largeTime:  
-                    spect = y31*(self._tobs < self._tcross) + y32*(self._tobs >= self._tcross)
-                elif tx4 is np.nan or tx4 >= largeTime: # in the case that post deceleration nua falls below nucut but not below num
-                    spect = y31*(self._tobs < self._tcross) + (w32a*y32+w22a*y22)/(w32a+w22a)*(self._tobs >= self._tcross)
-                else: # in the case that post deceleration nua falls below nucut and below num
-                    spect = y31*(self._tobs < self._tcross) + (w32a*y32+(w22a*w22b)*y22+w12b*y12)/(w32a+w22a*w22b+w12b)*(self._tobs >= self._tcross)
-                
-            else: # TODO implement spectrum 4, 5, 6
-                warnings.warn("fast cooling cases unimplemented")
+                return xp.cond(tx3 is np.nan or tx3 >= largeTime,
+                    lambda: y31*(self._tobs < self._tcross) + y32*(self._tobs >= self._tcross),
+                    lambda: xp.cond(tx4 is np.nan or tx4 >= largeTime, # in the case that post deceleration nua falls below nucut but not below num
+                    lambda: y31*(self._tobs < self._tcross) + (w32a*y32+w22a*y22)/(w32a+w22a)*(self._tobs >= self._tcross),
+                    # in the case that post deceleration nua falls below nucut and below num
+                    lambda: y31*(self._tobs < self._tcross) + (w32a*y32+(w22a*w22b)*y22+w12b*y12)/(w32a+w22a*w22b+w12b)*(self._tobs >= self._tcross)))
+
+            def fast_cooling(): # TODO implement spectrum 4, 5, 6
+                if xp.VALIDATE:
+                    warnings.warn("fast cooling cases unimplemented")
                 return np.full_like(self._nu, smallNum)
-        
+
+            # spectral order at the crossing time
+            spect = xp.cond((self._nuars_tcross < self._numrs_tcross) & (self._numrs_tcross < self._nucutrs_tcross), order1,
+                    lambda: xp.cond((self._numrs_tcross < self._nuars_tcross) & (self._nuars_tcross < self._nucutrs_tcross), order2,
+                    lambda: xp.cond((self._numrs_tcross < self._nucutrs_tcross) & (self._nucutrs_tcross < self._nuars_tcross), order3, fast_cooling)))
+
         return spect
             
     @xp.vectorize # TODO figure out a way to do without np.vectorize here to take advantage of spectrum.py's vectorization
@@ -1057,6 +1056,8 @@ class RSjetStruct:
         """
         precross = not(postcross)
         
+        if xp.JAX and isinstance(alpha1 - alpha2, (int, float)) and abs(alpha1 - alpha2) < 0.01:  # constants, equal in a wind: no division by zero
+            return largeTime
         if xp.JAX:  # the rules below as selects; a numpy floating-point error shows up as a non-finite t
             t = (nub2_tcross/nub1_tcross)**(1/(alpha1 - alpha2)) * tcross
             t = np.where(np.isfinite(t), t, largeTime)
@@ -1087,6 +1088,9 @@ class RSjetStruct:
         to equality for the first break frequency."""
         precross = not(postcross)
         
+        if xp.JAX and isinstance(alpha1b - alpha2, (int, float)) and abs(alpha1b - alpha2) < 0.01:  # constants, equal in a wind: no division by zero
+            xp.fail((tAtoB < tcross) if postcross else ((tAtoB > tcross) & (tAtoB < largeTime)))  # the two raises below
+            return largeTime
         if xp.JAX:  # the rules below as selects; a numpy floating-point error shows up as a non-finite t
             t = (nub2_tcross/nub1_tcross)**(1/(alpha1b - alpha2)) * tAtoB**((alpha1b - alpha1a)/(alpha1b - alpha2)) * tcross**((alpha1a - alpha2)/(alpha1b - alpha2))
             xp.fail((tAtoB < tcross) if postcross else ((tAtoB > tcross) & (tAtoB < largeTime)))  # the two raises below
